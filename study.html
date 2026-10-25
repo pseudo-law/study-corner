@@ -30,7 +30,7 @@
             <button class="nav-btn" data-nav="sets">My Sets</button>
             <button class="nav-btn" data-nav="create">+ Create Set</button>
             <button class="nav-btn" data-nav="docs">Docs</button>
-            <button class="nav-btn" data-nav="progress">Progress * <span id="streakBadge">0</span></button>
+            <button class="nav-btn" data-nav="progress">Love Notes ❤️</button>
         </nav>
         <div class="nav-backdrop" id="navBackdrop" aria-hidden="true"></div>
         <section id="page-home" class="page active">
@@ -161,10 +161,14 @@
         </section>
         <section id="page-progress" class="page">
             <div class="pixel-panel center-text">
-                <h2>Your progress</h2>
-                <p class="big-score"><span id="progressStreak">0</span>-day streak</p>
-                <p>Sessions: <b id="progressSessions">0</b> · Best: <b id="progressBest">-</b></p>
-                <button class="btn ghost" id="resetProgressBtn">Reset progress</button>
+                <h2>Daily Love Note</h2>
+                <div class="mascot big" style="margin: 10px 0;">💌</div>
+                <p class="big-score"
+                    style="font-size: 18px; line-height: 1.6; color: var(--brown); margin-bottom: 20px;"
+                    id="dailyLoveNote">
+                    Loading your note...
+                </p>
+                <p class="muted">Reminder: You are doing amazing, babi.</p>
             </div>
         </section>
         <section id="page-docs" class="page">
