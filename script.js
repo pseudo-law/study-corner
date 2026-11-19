@@ -370,7 +370,7 @@ function renderProgress() {
 $("resetProgressBtn").onclick = () => { if (confirm("Reset streak + sessions?")) { setProgress({ streak: 0, lastDay: "", sessions: 0, best: null }); renderProgress(); } };
 if (!sets.length) {
     sets = [{
-        id: uid(), title: "OOP Basics", description: "Starter pixel set", createdAt: Date.now(), cards: [
+        id: uid(), title: "HI nigga", description: "Starter pixel set", createdAt: Date.now(), cards: [
             { q: "What is encapsulation?", a: "Encapsulation", alt: "Data encapsulation", topic: "OOP", expl: "Encapsulation bundles data and methods while controlling access." },
             { q: "What does OOP stand for?", a: "Object-Oriented Programming", alt: "OOP, object oriented programming", topic: "OOP", expl: "OOP organizes code into objects combining state and behavior." },
             { q: "What is inheritance?", a: "Inheritance", alt: "", topic: "OOP", expl: "Inheritance lets a class reuse and extend a parent class." }

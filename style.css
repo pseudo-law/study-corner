@@ -86,6 +86,28 @@ nav {
     display: block
 }
 
+.love-letter-page {
+    overflow: hidden;
+    border: 4px solid var(--brown);
+    box-shadow: 6px 6px 0 var(--gold);
+    background: #FFEC9F;
+}
+
+.love-letter-frame {
+    display: block;
+    width: 100%;
+    height: min(78vh, 820px);
+    height: clamp(360px, calc(100dvh - 170px), 820px);
+    min-height: 0;
+    border: 0;
+}
+
+@media (max-width: 600px) {
+    .love-letter-frame {
+        height: clamp(400px, calc(100dvh - 145px), 820px);
+    }
+}
+
 .hero {
     text-align: center;
     background: linear-gradient(#fffdf4, #fff3c4)
