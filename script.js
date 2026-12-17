@@ -124,7 +124,7 @@ function renderStats() {
 document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => {
     const n = b.dataset.nav;
     if (n === "create") openEditor(null);
-    else { if (n === "progress") renderProgress(); show(n); renderAll(); }
+    else { if (n === "progress") renderProgress(); if (n === "openwhen") renderOpenWhen(); show(n); renderAll(); }
 }));
 function blankCardRow(c = {}) {
     const d = document.createElement("div"); d.className = "card-row";
@@ -166,6 +166,91 @@ if (_fromMe) _fromMe.onclick = () => { localStorage.setItem("pixelStudy.noteFrom
 if (_fromBabi) _fromBabi.onclick = () => { localStorage.setItem("pixelStudy.noteFrom", "babi"); renderNotes(); renderNoteBanner(); };
 const _noteBanner = $("newNoteBanner");
 if (_noteBanner) _noteBanner.onclick = () => { renderProgress(); show("progress"); };
+
+
+// ---- Open When letters ----
+const BUILTIN_LETTERS = [
+    { id: "ow-sad", title: "Open when you're sad", emoji: "🌧️", body: "Hey babi. I don't know what made today heavy, but you don't have to carry it alone, okay? Cry if you need to, rest if you need to. I'm right here — one message away, always. Tomorrow will be softer, I promise. ily." },
+    { id: "ow-tired", title: "Open when you're tired", emoji: "🌙", body: "You've been working so hard and I see it, even when nobody else does. Close the books for a bit. Drink water, stretch, breathe. Resting is not quitting — it's how you keep going. I'm proud of you. ily." },
+    { id: "ow-exam", title: "Open before an exam", emoji: "🍀", body: "Deep breath, babi. You studied for this. You don't need to be perfect — you just need to show what you know, one question at a time. Whatever happens, I'm proud of you already. Good luck, my smart girl. ily." },
+    { id: "ow-miss", title: "Open when you miss me", emoji: "💛", body: "I miss you too — probably at the exact same moment you're reading this. Distance is just a number; you're with me in everything I do. Count the days with me, okay? We'll be together soon. ily." },
+    { id: "ow-sleep", title: "Open when you can't sleep", emoji: "⭐", body: "Still awake? Then stay with me a little. Imagine I'm right there, holding your hand until your eyes get heavy. No more overthinking tonight — you did enough today. Sleep well, babi. Dream of me. ily." },
+    { id: "ow-proud", title: "Open when you achieve something", emoji: "🏆", body: "YOU DID IT! I knew you could — I always knew. Screenshot this moment in your heart, babi, because you earned every bit of it. Celebrate, you deserve it. I'm the proudest. ily." },
+    { id: "ow-because", title: "Open just because", emoji: "🌸", body: "No reason. I just wanted you to smile today. You're my favorite notification, my favorite person, my favorite everything. That's it. That's the letter. ily." },
+    { id: "ow-christmas", title: "Open on Christmas", emoji: "🎄", unlockDate: "2026-12-25", body: "Merry Christmas, babi! Of all the gifts this year, you're the best one — and I didn't even have to wrap you. Thank you for making every ordinary day feel like a holiday. Here's to more Christmases with you. ily." },
+    { id: "ow-newyear", title: "Open on New Year", emoji: "🎆", unlockDate: "2027-01-01", body: "Happy New Year, babi! Another year of you — my favorite plot twist that never ends. Whatever this year brings, we face it together. I choose you, again and again, every year. ily." }
+];
+const LETTERS_KEY = "pixelStudy.letters.v1";
+const OPENWHEN_KEY = "pixelStudy.openWhen.v1";
+function getCustomLetters() { return load(LETTERS_KEY, []); }
+function getAllLetters() { return BUILTIN_LETTERS.concat(getCustomLetters()); }
+function getOpened() { return load(OPENWHEN_KEY, { opened: {} }).opened || {}; }
+function letterLocked(l) {
+    if (!l.unlockDate) return false;
+    const unlock = new Date(l.unlockDate + "T00:00:00");
+    return Date.now() < unlock.getTime();
+}
+function daysUntil(l) {
+    const unlock = new Date(l.unlockDate + "T00:00:00");
+    return Math.ceil((unlock.getTime() - Date.now()) / 86400000);
+}
+function renderOpenWhen() {
+    const grid = $("openWhenGrid");
+    if (!grid) return;
+    const opened = getOpened();
+    grid.innerHTML = getAllLetters().map(l => {
+        const locked = letterLocked(l);
+        const wasOpened = !!opened[l.id];
+        const status = locked
+            ? `🔒 Unlocks in ${daysUntil(l)} day${daysUntil(l) === 1 ? "" : "s"}`
+            : wasOpened ? "💌 Opened — read again" : "✉️ Sealed — tap to open";
+        return `<button class="set-card" data-letter="${l.id}" type="button" style="text-align:left;cursor:pointer">
+            <div style="font-size:34px">${locked ? "🔒" : l.emoji || "💌"}</div>
+            <h3>${esc(l.title)}</h3>
+            <p class="muted">${status}</p>
+            ${l.custom ? `<span class="btn danger" data-delletter="${l.id}" style="padding:2px 8px">✕ remove</span>` : ""}
+        </button>`;
+    }).join("");
+    grid.querySelectorAll("[data-letter]").forEach(card => card.onclick = e => {
+        if (e.target.dataset.delletter) return;
+        openLetter(card.dataset.letter);
+    });
+    grid.querySelectorAll("[data-delletter]").forEach(b => b.onclick = e => {
+        e.stopPropagation();
+        if (!confirm("Remove this letter?")) return;
+        recordDeletion("pixelStudy.deletedLetters.v1", b.dataset.delletter);
+        save(LETTERS_KEY, getCustomLetters().filter(l => l.id !== b.dataset.delletter));
+        renderOpenWhen();
+    });
+}
+function openLetter(id) {
+    const l = getAllLetters().find(x => x.id === id);
+    if (!l) return;
+    if (letterLocked(l)) { toast(`🔒 Not yet, babi — ${daysUntil(l)} day${daysUntil(l) === 1 ? "" : "s"} to go.`); return; }
+    const state = load(OPENWHEN_KEY, { opened: {} });
+    if (!state.opened[id]) { state.opened[id] = Date.now(); save(OPENWHEN_KEY, state); }
+    const reader = $("letterReader");
+    reader.classList.remove("hidden");
+    $("letterReaderTitle").textContent = `${l.emoji || "💌"} ${l.title}`;
+    $("letterReaderBody").textContent = l.body;
+    renderOpenWhen();
+    if (reader.scrollIntoView) reader.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+const _addLetterBtn = $("addLetterBtn");
+if (_addLetterBtn) _addLetterBtn.onclick = () => {
+    const title = $("letterTitleInput").value.trim();
+    const body = $("letterBodyInput").value.trim();
+    const unlockDate = $("letterDateInput").value || "";
+    if (!title || !body) { toast("Give the letter a title and a message 💛"); return; }
+    const letters = getCustomLetters();
+    letters.push({ id: uid(), title, body, emoji: "💌", custom: true, unlockDate: unlockDate || undefined, createdAt: Date.now(), updatedAt: Date.now() });
+    save(LETTERS_KEY, letters);
+    $("letterTitleInput").value = ""; $("letterBodyInput").value = ""; $("letterDateInput").value = "";
+    renderOpenWhen();
+    toast("Letter sealed 💌 It will sync to her devices.");
+};
+const _closeReader = $("letterReaderClose");
+if (_closeReader) _closeReader.onclick = () => $("letterReader").classList.add("hidden");
 
 const _reviewBtn = $("goReviewBtn"); if (_reviewBtn) _reviewBtn.onclick = () => startReview();
 $("goStudyBtn").onclick = () => { if (!sets.length) { toast("Create a set first!"); openEditor(null); return; } openDetail(sets[0].id); };

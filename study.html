@@ -5,7 +5,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PIXEL STUDY - your little study corner</title>
-    <link rel="stylesheet" href="style.css?v=20261218-2" />
+    <link rel="stylesheet" href="style.css?v=20261218-3" />
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap"
         rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
@@ -31,6 +31,7 @@
             <button class="nav-btn" data-nav="create">+ Create Set</button>
             <button class="nav-btn" data-nav="docs">Docs</button>
             <button class="nav-btn" data-nav="progress">Love Notes ❤️</button>
+            <button class="nav-btn" data-nav="openwhen">Open When 💌</button>
             <button class="nav-btn" data-nav="love-letter">Love Letter 💌</button>
         </nav>
         <div class="nav-backdrop" id="navBackdrop" aria-hidden="true"></div>
@@ -190,6 +191,30 @@
                 </div>
             </div>
         </section>
+        <section id="page-openwhen" class="page">
+            <h2 class="section-title">💌 Open When...</h2>
+            <p class="hint" style="text-align:center">Sealed letters for every mood, babi. Open the one you need.</p>
+            <div id="letterReader" class="pixel-panel hidden" style="margin:16px 0">
+                <h2 id="letterReaderTitle"></h2>
+                <p id="letterReaderBody" style="font-size:18px;line-height:1.7;white-space:pre-wrap"></p>
+                <button class="btn" id="letterReaderClose" type="button">Close letter 💛</button>
+            </div>
+            <div id="openWhenGrid" class="sets-grid"></div>
+            <div class="pixel-panel form-panel" style="margin-top:20px">
+                <h2>✉️ Seal a new letter</h2>
+                <p class="hint">Add a letter from your device — it syncs to hers, sealed until its day.</p>
+                <label class="field"><span>Title</span>
+                    <input id="letterTitleInput" type="text" maxlength="80" placeholder="e.g. Open on your birthday" />
+                </label>
+                <label class="field"><span>Unlock date (optional)</span>
+                    <input id="letterDateInput" type="date" />
+                </label>
+                <label class="field"><span>Your letter</span>
+                    <textarea id="letterBodyInput" rows="5" maxlength="2000" placeholder="Write it like you'd say it to her..."></textarea>
+                </label>
+                <button class="btn primary" id="addLetterBtn" type="button">Seal letter 💌</button>
+            </div>
+        </section>
         <section id="page-love-letter" class="page love-letter-page">
             <iframe class="love-letter-frame" src="love-letter/index.html" title="A little love letter"></iframe>
         </section>
@@ -256,8 +281,8 @@
             <button class="ft-btn ft-mode-btn" id="ftModeLong">Long</button>
         </div>
     </div>
-    <script src="script.js?v=20261218-2"></script>
-    <script src="sync.js?v=20261218-2"></script>
+    <script src="script.js?v=20261218-3"></script>
+    <script src="sync.js?v=20261218-3"></script>
 
     <script>
         /* ---------- Collapsible options sidebar ---------- */

@@ -19,6 +19,9 @@
         docs: "pixelStudy.docs.v1",
         deletedSets: "pixelStudy.deletedSets.v1",
         deletedDocs: "pixelStudy.deletedDocs.v1",
+        letters: "pixelStudy.letters.v1",
+        deletedLetters: "pixelStudy.deletedLetters.v1",
+        openWhen: "pixelStudy.openWhen.v1",
         notes: "pixelStudy.notes.v1",
         deletedNotes: "pixelStudy.deletedNotes.v1",
         srs: "pixelStudy.srs.v1",
@@ -62,11 +65,23 @@
         });
         return out;
     }
+    function mergeOpenWhen(local, remote) {
+        var out = { opened: {} };
+        [local, remote].forEach(function (src) {
+            var opened = (src && src.opened) || {};
+            Object.keys(opened).forEach(function (id) {
+                if (!out.opened[id] || opened[id] < out.opened[id]) out.opened[id] = opened[id];
+            });
+        });
+        return out;
+    }
     function mergeValue(name, local, remote, ctx) {
         if (name === "sets") return mergeById(local, remote, ctx.deletedSets);
         if (name === "docs") return mergeById(local, remote, ctx.deletedDocs);
         if (name === "notes") return mergeById(local, remote, ctx.deletedNotes);
-        if (name === "deletedSets" || name === "deletedDocs" || name === "deletedNotes") return mergeTombstones(local, remote);
+        if (name === "letters") return mergeById(local, remote, ctx.deletedLetters);
+        if (name === "openWhen") return mergeOpenWhen(local, remote);
+        if (name === "deletedSets" || name === "deletedDocs" || name === "deletedNotes" || name === "deletedLetters") return mergeTombstones(local, remote);
         if (name === "srs") {
             var out = {};
             [local, remote].forEach(function (src) {
@@ -106,14 +121,15 @@
         var tomb = {
             deletedSets: mergeTombstones(local.deletedSets && local.deletedSets.v, remote.deletedSets && remote.deletedSets.v),
             deletedDocs: mergeTombstones(local.deletedDocs && local.deletedDocs.v, remote.deletedDocs && remote.deletedDocs.v),
-            deletedNotes: mergeTombstones(local.deletedNotes && local.deletedNotes.v, remote.deletedNotes && remote.deletedNotes.v)
+            deletedNotes: mergeTombstones(local.deletedNotes && local.deletedNotes.v, remote.deletedNotes && remote.deletedNotes.v),
+            deletedLetters: mergeTombstones(local.deletedLetters && local.deletedLetters.v, remote.deletedLetters && remote.deletedLetters.v)
         };
         var out = {};
         Object.keys(KEYS).forEach(function (name) {
             var l = local[name], r = remote[name];
             if (!l && !r) return;
             var ctx = {
-                deletedSets: tomb.deletedSets, deletedDocs: tomb.deletedDocs, deletedNotes: tomb.deletedNotes,
+                deletedSets: tomb.deletedSets, deletedDocs: tomb.deletedDocs, deletedNotes: tomb.deletedNotes, deletedLetters: tomb.deletedLetters,
                 remoteNewer: !!r && (!l || r.ts > l.ts)
             };
             var v = mergeValue(name, l && l.v, r && r.v, ctx);
@@ -177,6 +193,7 @@
             if (typeof renderAll === "function") renderAll();
             if (typeof renderDocsList === "function") renderDocsList();
             if (typeof renderNotes === "function") renderNotes();
+            if (typeof renderOpenWhen === "function") renderOpenWhen();
             if (typeof renderNoteBanner === "function") renderNoteBanner();
             if (changed.indexOf("timer") !== -1 && typeof syncFromStorage === "function") syncFromStorage();
         } catch (e) { /* page without those globals */ }
