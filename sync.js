@@ -19,6 +19,8 @@
         docs: "pixelStudy.docs.v1",
         deletedSets: "pixelStudy.deletedSets.v1",
         deletedDocs: "pixelStudy.deletedDocs.v1",
+        notes: "pixelStudy.notes.v1",
+        deletedNotes: "pixelStudy.deletedNotes.v1",
         srs: "pixelStudy.srs.v1",
         timer: "babisTimer"
     };
@@ -63,7 +65,8 @@
     function mergeValue(name, local, remote, ctx) {
         if (name === "sets") return mergeById(local, remote, ctx.deletedSets);
         if (name === "docs") return mergeById(local, remote, ctx.deletedDocs);
-        if (name === "deletedSets" || name === "deletedDocs") return mergeTombstones(local, remote);
+        if (name === "notes") return mergeById(local, remote, ctx.deletedNotes);
+        if (name === "deletedSets" || name === "deletedDocs" || name === "deletedNotes") return mergeTombstones(local, remote);
         if (name === "srs") {
             var out = {};
             [local, remote].forEach(function (src) {
@@ -102,14 +105,15 @@
         local = local || {}; remote = remote || {};
         var tomb = {
             deletedSets: mergeTombstones(local.deletedSets && local.deletedSets.v, remote.deletedSets && remote.deletedSets.v),
-            deletedDocs: mergeTombstones(local.deletedDocs && local.deletedDocs.v, remote.deletedDocs && remote.deletedDocs.v)
+            deletedDocs: mergeTombstones(local.deletedDocs && local.deletedDocs.v, remote.deletedDocs && remote.deletedDocs.v),
+            deletedNotes: mergeTombstones(local.deletedNotes && local.deletedNotes.v, remote.deletedNotes && remote.deletedNotes.v)
         };
         var out = {};
         Object.keys(KEYS).forEach(function (name) {
             var l = local[name], r = remote[name];
             if (!l && !r) return;
             var ctx = {
-                deletedSets: tomb.deletedSets, deletedDocs: tomb.deletedDocs,
+                deletedSets: tomb.deletedSets, deletedDocs: tomb.deletedDocs, deletedNotes: tomb.deletedNotes,
                 remoteNewer: !!r && (!l || r.ts > l.ts)
             };
             var v = mergeValue(name, l && l.v, r && r.v, ctx);
@@ -172,6 +176,8 @@
             }
             if (typeof renderAll === "function") renderAll();
             if (typeof renderDocsList === "function") renderDocsList();
+            if (typeof renderNotes === "function") renderNotes();
+            if (typeof renderNoteBanner === "function") renderNoteBanner();
             if (changed.indexOf("timer") !== -1 && typeof syncFromStorage === "function") syncFromStorage();
         } catch (e) { /* page without those globals */ }
     }

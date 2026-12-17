@@ -5,7 +5,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PIXEL STUDY - your little study corner</title>
-    <link rel="stylesheet" href="style.css?v=20261218" />
+    <link rel="stylesheet" href="style.css?v=20261218-2" />
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap"
         rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
@@ -45,6 +45,7 @@
                     <button class="mode-btn" id="goReviewBtn">🔁 Review due</button>
                 </div>
             </div>
+            <button class="mode-btn primary hidden" id="newNoteBanner" type="button" style="width:100%;margin:14px 0">💌 You have a new note!</button>
             <div class="stats-row">
                 <div class="stat pixel-panel"><b id="statSets">0</b><small>Saved sets</small></div>
                 <div class="stat pixel-panel"><b id="statCards">0</b><small>Total cards</small></div>
@@ -174,6 +175,20 @@
                 <p class="muted">You are doing amazing, babi. ily.</p>
                 <button class="btn" id="resetProgressBtn" type="button" style="margin-top:14px">Reset streak + sessions</button>
             </div>
+            <div class="pixel-panel" style="margin-top:18px">
+                <h2>💌 Notes for you</h2>
+                <p class="hint">Little notes left for each other — they sync across devices.</p>
+                <div id="notesList" class="preview-list"></div>
+                <label class="field"><span>Leave a note</span>
+                    <textarea id="noteInput" rows="3" maxlength="500" placeholder="e.g. Good luck on your quiz today, babi. I believe in you 💛"></textarea>
+                </label>
+                <div class="row" style="align-items:center;gap:10px;flex-wrap:wrap">
+                    <span class="muted">Leaving as:</span>
+                    <button class="btn" id="noteFromMe" type="button">💛 Me</button>
+                    <button class="btn" id="noteFromBabi" type="button">🌸 Babi</button>
+                    <button class="btn primary" id="leaveNoteBtn" type="button">Leave note 💌</button>
+                </div>
+            </div>
         </section>
         <section id="page-love-letter" class="page love-letter-page">
             <iframe class="love-letter-frame" src="love-letter/index.html" title="A little love letter"></iframe>
@@ -241,8 +256,8 @@
             <button class="ft-btn ft-mode-btn" id="ftModeLong">Long</button>
         </div>
     </div>
-    <script src="script.js?v=20261218"></script>
-    <script src="sync.js?v=20261218"></script>
+    <script src="script.js?v=20261218-2"></script>
+    <script src="sync.js?v=20261218-2"></script>
 
     <script>
         /* ---------- Collapsible options sidebar ---------- */

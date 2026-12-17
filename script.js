@@ -106,6 +106,7 @@ function setCardHTML(s) {
     return `<div class="set-card"><h3>${esc(s.title)}</h3><p>${esc(s.description || "")}</p><p><b>${cardCount(s)} cards</b>${due ? ` · <b>🔁 ${due} due</b>` : " · ✅ all caught up"}</p><div class="row"><button class="btn primary" data-study="${s.id}">Study</button><button class="btn" data-open="${s.id}">Open</button></div></div>`;
 }
 function renderAll() {
+    if (typeof renderNoteBanner === "function") renderNoteBanner();
     $("homeSets").innerHTML = sets.slice(0, 6).map(setCardHTML).join("") || "<p>No sets yet.</p>";
     $("allSets").innerHTML = sets.map(setCardHTML).join("") || "<p>No sets yet.</p>";
     document.querySelectorAll("[data-study]").forEach(b => b.onclick = () => startStudy(b.dataset.study));
@@ -148,6 +149,24 @@ function openEditor(id) {
 $("addCardBtn").onclick = () => $("cardEditor").appendChild(blankCardRow({}));
 $("cancelEditBtn").onclick = () => { editingId = null; show("home"); renderAll(); };
 $("goCreateBtn").onclick = () => openEditor(null);
+
+const _leaveNoteBtn = $("leaveNoteBtn");
+if (_leaveNoteBtn) _leaveNoteBtn.onclick = () => {
+    const text = $("noteInput").value.trim();
+    if (!text) { toast("Write a little note first 💛"); return; }
+    const notes = getNotes();
+    notes.unshift({ id: uid(), text, from: noteIdentity(), createdAt: Date.now(), updatedAt: Date.now() });
+    save(NOTES_KEY, notes);
+    $("noteInput").value = "";
+    renderNotes();
+    toast("Note left 💌 It will sync to her devices.");
+};
+const _fromMe = $("noteFromMe"), _fromBabi = $("noteFromBabi");
+if (_fromMe) _fromMe.onclick = () => { localStorage.setItem("pixelStudy.noteFrom", "me"); renderNotes(); renderNoteBanner(); };
+if (_fromBabi) _fromBabi.onclick = () => { localStorage.setItem("pixelStudy.noteFrom", "babi"); renderNotes(); renderNoteBanner(); };
+const _noteBanner = $("newNoteBanner");
+if (_noteBanner) _noteBanner.onclick = () => { renderProgress(); show("progress"); };
+
 const _reviewBtn = $("goReviewBtn"); if (_reviewBtn) _reviewBtn.onclick = () => startReview();
 $("goStudyBtn").onclick = () => { if (!sets.length) { toast("Create a set first!"); openEditor(null); return; } openDetail(sets[0].id); };
 $("saveSetBtn").onclick = () => {
@@ -473,7 +492,51 @@ function renderProgress() {
     const note = loveNotes[dayIndex % loveNotes.length];
     const noteEl = $("dailyLoveNote");
     if (noteEl) noteEl.textContent = `"${note}"`;
+    renderNotes();
+    markNotesSeen();
 }
+
+// ---- Notes for each other (synced) ----
+const NOTES_KEY = "pixelStudy.notes.v1";
+function getNotes() {
+    return load(NOTES_KEY, []).slice().sort((a, b) => b.createdAt - a.createdAt);
+}
+function noteIdentity() { return localStorage.getItem("pixelStudy.noteFrom") || "me"; }
+function noteFromLabel(from) { return from === "babi" ? "🌸 Babi" : "💛 Me"; }
+function renderNotes() {
+    const list = $("notesList");
+    if (!list) return;
+    const notes = getNotes();
+    list.innerHTML = notes.length ? notes.map(n => `
+        <div class="preview-item">
+            <b>${noteFromLabel(n.from)}</b> <span class="muted">· ${new Date(n.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })} ${new Date(n.createdAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</span>
+            <button class="btn danger" data-delnote="${n.id}" style="float:right;padding:2px 8px">✕</button>
+            <br/>${esc(n.text)}
+        </div>`).join("") : "<p class='muted'>No notes yet. Leave the first one 💛</p>";
+    list.querySelectorAll("[data-delnote]").forEach(b => b.onclick = () => {
+        if (!confirm("Delete this note?")) return;
+        recordDeletion("pixelStudy.deletedNotes.v1", b.dataset.delnote);
+        save(NOTES_KEY, getNotes().filter(n => n.id !== b.dataset.delnote));
+        renderNotes(); renderNoteBanner();
+    });
+    const me = noteIdentity();
+    const meBtn = $("noteFromMe"), babiBtn = $("noteFromBabi");
+    if (meBtn) meBtn.classList.toggle("primary", me === "me");
+    if (babiBtn) babiBtn.classList.toggle("primary", me === "babi");
+}
+function renderNoteBanner() {
+    const banner = $("newNoteBanner");
+    if (!banner) return;
+    const seenAt = parseInt(localStorage.getItem("pixelStudy.notesSeenAt") || "0", 10);
+    const fresh = getNotes().find(n => n.from !== noteIdentity() && n.createdAt > seenAt);
+    banner.classList.toggle("hidden", !fresh);
+    if (fresh) banner.textContent = "💌 You have a new note! Tap to read";
+}
+function markNotesSeen() {
+    localStorage.setItem("pixelStudy.notesSeenAt", String(Date.now()));
+    renderNoteBanner();
+}
+
 const _resetBtn = $("resetProgressBtn"); if (_resetBtn) _resetBtn.onclick = () => { if (confirm("Reset streak + sessions?")) { setProgress({ streak: 0, lastDay: "", sessions: 0, best: null }); renderProgress(); } };
 if (!sets.length) {
     sets = [{
