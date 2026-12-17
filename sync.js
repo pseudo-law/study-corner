@@ -19,6 +19,7 @@
         docs: "pixelStudy.docs.v1",
         deletedSets: "pixelStudy.deletedSets.v1",
         deletedDocs: "pixelStudy.deletedDocs.v1",
+        srs: "pixelStudy.srs.v1",
         timer: "babisTimer"
     };
     var KEY_BY_STORAGE = {};
@@ -63,6 +64,20 @@
         if (name === "sets") return mergeById(local, remote, ctx.deletedSets);
         if (name === "docs") return mergeById(local, remote, ctx.deletedDocs);
         if (name === "deletedSets" || name === "deletedDocs") return mergeTombstones(local, remote);
+        if (name === "srs") {
+            var out = {};
+            [local, remote].forEach(function (src) {
+                if (!src || typeof src !== "object") return;
+                Object.keys(src).forEach(function (setId) {
+                    out[setId] = out[setId] || {};
+                    Object.keys(src[setId] || {}).forEach(function (k) {
+                        var cur = out[setId][k], nxt = src[setId][k];
+                        if (!cur || (nxt && nxt.last >= cur.last)) out[setId][k] = nxt;
+                    });
+                });
+            });
+            return out;
+        }
         if (name === "progress") {
             var base = ctx.remoteNewer ? (remote || {}) : (local || {});
             var other = ctx.remoteNewer ? (local || {}) : (remote || {});

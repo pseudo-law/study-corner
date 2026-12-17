@@ -11,6 +11,90 @@ function norm(s) { return String(s ?? "").trim().toLowerCase().replace(/\s+/g, "
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.remove("hidden"); clearTimeout(t._x); t._x = setTimeout(() => t.classList.add("hidden"), 2200); }
 function getProgress() { return load(PROG_KEY, { streak: 0, lastDay: "", sessions: 0, best: null }); }
 function setProgress(p) { save(PROG_KEY, p); renderStats(); }
+
+// ---- Spaced repetition (Leitner boxes) ----
+// Correct: box up, next review in INTERVALS_DAYS[box] days.
+// Wrong/skip: back to box 0, due again in 10 minutes.
+// State lives in its own key (synced by sync.js), keyed by set + question hash,
+// so reordering cards doesn't lose progress.
+const SRS_KEY = "pixelStudy.srs.v1";
+const SRS_INTERVALS_DAYS = [0, 1, 2, 4, 7, 15, 30];
+function cardKey(c) {
+    const s = norm(c.q);
+    let h = 5381;
+    for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+    return "c" + h.toString(36);
+}
+function getSrs() { return load(SRS_KEY, {}); }
+function gradeCard(setId, card, ok) {
+    if (!setId || !card) return null;
+    const srs = getSrs();
+    const setMap = srs[setId] || (srs[setId] = {});
+    const k = cardKey(card);
+    const prev = setMap[k] || { box: 0, due: 0, reps: 0, lapses: 0, last: 0 };
+    const now = Date.now();
+    let box, due;
+    if (ok) {
+        box = Math.min(prev.box + 1, SRS_INTERVALS_DAYS.length - 1);
+        due = now + SRS_INTERVALS_DAYS[box] * 86400000;
+    } else {
+        box = 0;
+        due = now + 10 * 60000;
+    }
+    const next = { box, due, reps: prev.reps + 1, lapses: prev.lapses + (ok ? 0 : 1), last: now };
+    setMap[k] = next;
+    save(SRS_KEY, srs);
+    return next;
+}
+function srsStateFor(setId, card, srs) {
+    return (srs || getSrs())[setId]?.[cardKey(card)] || null;
+}
+function dueCardsForSet(s, srs, now) {
+    const map = (srs || getSrs())[s.id] || {};
+    return s.cards.filter(c => {
+        const st = map[cardKey(c)];
+        return !st || st.due <= (now || Date.now());
+    });
+}
+function totalDueCount() {
+    const srs = getSrs(), now = Date.now();
+    return sets.reduce((n, s) => n + dueCardsForSet(s, srs, now).length, 0);
+}
+function nextReviewLabel(st) {
+    if (!st) return "";
+    const mins = Math.round((st.due - Date.now()) / 60000);
+    if (mins <= 15) return "in 10 minutes";
+    const days = Math.round((st.due - Date.now()) / 86400000);
+    if (days <= 1) return "tomorrow";
+    return `in ${days} days`;
+}
+function startReview() {
+    const srs = getSrs(), now = Date.now();
+    let due = [];
+    sets.forEach(s => {
+        s.cards.forEach((c, i) => {
+            const st = srsStateFor(s.id, c, srs);
+            if (!st || st.due <= now) due.push({ ...c, _idx: i, _setId: s.id, _due: st ? st.due : Infinity });
+        });
+    });
+    if (!due.length) {
+        let next = Infinity;
+        Object.values(srs).forEach(m => Object.values(m).forEach(st => { if (st.due > now) next = Math.min(next, st.due); }));
+        toast(next === Infinity ? "Nothing due — all caught up! 🎉" : `All caught up! Next review ${new Date(next).toLocaleDateString()}`);
+        return;
+    }
+    due.sort((a, b) => a._due - b._due);
+    due = due.slice(0, 30);
+    let mode = "type";
+    const picked = document.querySelector('input[name="studyMode"]:checked');
+    if (picked) mode = picked.value;
+    if (mode === "mc" && due.length < 4) mode = "type";
+    if (mode === "tf" && due.length < 2) mode = "type";
+    shuffleArr(due);
+    session = { setId: null, setTitle: "🔁 Review due", cards: due, idx: 0, correct: 0, wrong: 0, locked: false, results: [], mode, isReview: true, pool: sets.flatMap(s => s.cards.map(c => c.a)) };
+    show("study"); renderCard();
+}
+
 function show(page) {
     document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
     $("page-" + page).classList.add("active");
@@ -18,7 +102,8 @@ function show(page) {
 }
 function cardCount(s) { return s.cards.length; }
 function setCardHTML(s) {
-    return `<div class="set-card"><h3>${esc(s.title)}</h3><p>${esc(s.description || "")}</p><p><b>${cardCount(s)} cards</b></p><div class="row"><button class="btn primary" data-study="${s.id}">Study</button><button class="btn" data-open="${s.id}">Open</button></div></div>`;
+    const due = dueCardsForSet(s).length;
+    return `<div class="set-card"><h3>${esc(s.title)}</h3><p>${esc(s.description || "")}</p><p><b>${cardCount(s)} cards</b>${due ? ` · <b>🔁 ${due} due</b>` : " · ✅ all caught up"}</p><div class="row"><button class="btn primary" data-study="${s.id}">Study</button><button class="btn" data-open="${s.id}">Open</button></div></div>`;
 }
 function renderAll() {
     $("homeSets").innerHTML = sets.slice(0, 6).map(setCardHTML).join("") || "<p>No sets yet.</p>";
@@ -32,6 +117,8 @@ function renderStats() {
     $("statCards").textContent = sets.reduce((n, s) => n + s.cards.length, 0);
     const p = getProgress();
     $("statStreak").textContent = p.streak;
+    const rb = $("goReviewBtn");
+    if (rb) { const d = totalDueCount(); rb.textContent = d ? `🔁 Review due (${d})` : "🔁 Review due"; }
 }
 document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => {
     const n = b.dataset.nav;
@@ -61,6 +148,7 @@ function openEditor(id) {
 $("addCardBtn").onclick = () => $("cardEditor").appendChild(blankCardRow({}));
 $("cancelEditBtn").onclick = () => { editingId = null; show("home"); renderAll(); };
 $("goCreateBtn").onclick = () => openEditor(null);
+const _reviewBtn = $("goReviewBtn"); if (_reviewBtn) _reviewBtn.onclick = () => startReview();
 $("goStudyBtn").onclick = () => { if (!sets.length) { toast("Create a set first!"); openEditor(null); return; } openDetail(sets[0].id); };
 $("saveSetBtn").onclick = () => {
     const title = $("setTitle").value.trim();
@@ -232,6 +320,7 @@ function answerTf(sayTrue) {
 }
 function recordTfResult(ok) {
     const c = session.cards[session.idx];
+    session.lastSrs = gradeCard(c._setId || session.setId, c, ok);
     if (ok) { session.correct++; }
     else { session.wrong++; }
     session.results.push({ card: c, yours: (session.tfPickLabel || "") || (ok ? "TRUE" : "FALSE"), ok, mode: "tf", tfShown: session.tfShown, tfTruth: session.tfTruth });
@@ -248,6 +337,7 @@ function showTfFeedback(ok) {
     $("fbExpl").parentElement.style.display = c.expl ? "" : "none";
     $("studyMascot").textContent = ok ? "\\(^_^)/" : `(>_<)`;
     $("answerInput").disabled = true; $("submitAnswerBtn").disabled = true;
+    const srsEl = $("fbSrs"); if (srsEl) srsEl.textContent = session.lastSrs ? `🔁 Next review: ${nextReviewLabel(session.lastSrs)}` : "";
     $("nextBtn").textContent = session.idx + 1 >= session.cards.length ? "See Results" : "Next Question";
     $("progressFill").style.width = `${((session.idx + 1) / session.cards.length) * 100}%`;
 }
@@ -302,6 +392,7 @@ function submitAnswer() {
 function recordResult(skipped, raw) {
     const c = session.cards[session.idx];
     const ok = !skipped && acceptedAnswers(c).includes(norm(raw || ""));
+    session.lastSrs = gradeCard(c._setId || session.setId, c, ok);
     if (ok) { session.correct++; session.results.push({ card: c, yours: raw, ok: true, mode: session.mode }); }
     else { session.wrong++; session.results.push({ card: c, yours: raw || "(skipped)", ok: false, mode: session.mode }); }
     $("studyCorrect").textContent = session.correct; $("studyWrong").textContent = session.wrong;
@@ -318,6 +409,7 @@ function showFeedback(skipped, raw) {
     $("fbExpl").parentElement.style.display = c.expl ? "" : "none";
     $("studyMascot").textContent = ok ? "\\(^_^)/" : `(>_<)`;
     $("answerInput").disabled = true; $("submitAnswerBtn").disabled = true;
+    const srsEl = $("fbSrs"); if (srsEl) srsEl.textContent = session.lastSrs ? `🔁 Next review: ${nextReviewLabel(session.lastSrs)}` : "";
     $("nextBtn").textContent = session.idx + 1 >= session.cards.length ? "See Results" : "Next Question";
     $("progressFill").style.width = `${((session.idx + 1) / session.cards.length) * 100}%`;
 }
@@ -352,8 +444,15 @@ function finishSession() {
     if (!p.best || session.correct > parseInt(p.best)) p.best = score;
     setProgress(p);
     const missed = session.results.map((r, i) => r.ok ? null : session.cards[i]._idx).filter(v => v != null);
+    const missedCards = session.results.filter(r => !r.ok).map(r => r.card);
     $("retryMissedBtn").style.display = missed.length ? "" : "none";
-    $("retryMissedBtn").onclick = () => startStudy(session.setId, missed);
+    $("retryMissedBtn").onclick = () => {
+        if (session.isReview) {
+            const cards = shuffleArr([...missedCards]);
+            session = { ...session, cards, idx: 0, correct: 0, wrong: 0, locked: false, results: [] };
+            show("study"); renderCard();
+        } else startStudy(session.setId, missed);
+    };
     show("results");
 }
 $("retryMissedBtn").onclick = () => { };
