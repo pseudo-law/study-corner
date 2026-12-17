@@ -76,10 +76,17 @@ $("saveSetBtn").onclick = () => {
     }
     if (!cards.length) { toast("Add at least 1 complete card"); return; }
     if (cards.length < 4) { toast("Tip: add 4+ cards to unlock multiple choice mode!"); }
-    if (editingId) { Object.assign(sets.find(x => x.id === editingId), { title, description: $("setDesc").value.trim(), cards }); toast("Set updated!"); }
-    else { sets.unshift({ id: uid(), title, description: $("setDesc").value.trim(), cards, createdAt: Date.now() }); toast("Set saved!"); }
+    if (editingId) { Object.assign(sets.find(x => x.id === editingId), { title, description: $("setDesc").value.trim(), cards, updatedAt: Date.now() }); toast("Set updated!"); }
+    else { sets.unshift({ id: uid(), title, description: $("setDesc").value.trim(), cards, createdAt: Date.now(), updatedAt: Date.now() }); toast("Set saved!"); }
     save(SETS_KEY, sets); editingId = null; renderAll(); show("home");
 };
+
+// Deletion tombstones so cloud sync (sync.js) doesn't resurrect deleted items
+function recordDeletion(key, id) {
+    const tomb = load(key, {});
+    tomb[id] = Date.now();
+    save(key, tomb);
+}
 function openDetail(id) {
     activeSetId = id;
     const s = sets.find(x => x.id === id); if (!s) return;
@@ -93,6 +100,7 @@ $("studySetBtn").onclick = () => startStudy(activeSetId);
 $("editSetBtn").onclick = () => openEditor(activeSetId);
 $("deleteSetBtn").onclick = () => {
     if (!confirm("Delete this set permanently?")) return;
+    recordDeletion("pixelStudy.deletedSets.v1", activeSetId);
     sets = sets.filter(x => x.id !== activeSetId); save(SETS_KEY, sets); renderAll(); show("home"); toast("Set deleted");
 };
 function acceptedAnswers(c) { return [c.a, ...(c.alt || "").split(",")].map(norm).filter(Boolean); }
@@ -367,10 +375,10 @@ function renderProgress() {
     const noteEl = $("dailyLoveNote");
     if (noteEl) noteEl.textContent = `"${note}"`;
 }
-$("resetProgressBtn").onclick = () => { if (confirm("Reset streak + sessions?")) { setProgress({ streak: 0, lastDay: "", sessions: 0, best: null }); renderProgress(); } };
+const _resetBtn = $("resetProgressBtn"); if (_resetBtn) _resetBtn.onclick = () => { if (confirm("Reset streak + sessions?")) { setProgress({ streak: 0, lastDay: "", sessions: 0, best: null }); renderProgress(); } };
 if (!sets.length) {
     sets = [{
-        id: uid(), title: "HI nigga", description: "Starter pixel set", createdAt: Date.now(), cards: [
+        id: "starter-set", title: "HI nigga", description: "Starter pixel set", createdAt: Date.now(), cards: [
             { q: "What is encapsulation?", a: "Encapsulation", alt: "Data encapsulation", topic: "OOP", expl: "Encapsulation bundles data and methods while controlling access." },
             { q: "What does OOP stand for?", a: "Object-Oriented Programming", alt: "OOP, object oriented programming", topic: "OOP", expl: "OOP organizes code into objects combining state and behavior." },
             { q: "What is inheritance?", a: "Inheritance", alt: "", topic: "OOP", expl: "Inheritance lets a class reuse and extend a parent class." }
@@ -424,6 +432,7 @@ function renderDocsList() {
     });
     el.querySelectorAll("[data-deldoc]").forEach(b => b.onclick = () => {
         if (!confirm("Delete this doc?")) return;
+        recordDeletion("pixelStudy.deletedDocs.v1", b.dataset.deldoc);
         docs = docs.filter(x => x.id !== b.dataset.deldoc);
         if (activeDocId === b.dataset.deldoc) activeDocId = null;
         save(DOCS_KEY, docs); renderDocsList();
@@ -566,7 +575,7 @@ $("docSaveQuizBtn").onclick = () => {
     });
     if (!cards.length) { toast("Keep at least 1 complete question"); return; }
     const title = $("docTitle").value.trim() || `Doc Quiz ${new Date().toLocaleDateString()}`;
-    sets.unshift({ id: uid(), title, description: `Auto-made from study doc (${cards.length} cards)`, cards, createdAt: Date.now() });
+    sets.unshift({ id: uid(), title, description: `Auto-made from study doc (${cards.length} cards)`, cards, createdAt: Date.now(), updatedAt: Date.now() });
     save(SETS_KEY, sets); renderAll();
     toast("Saved! Find it in My Sets.");
     openDetail(sets[0].id);
