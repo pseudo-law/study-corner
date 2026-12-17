@@ -5,7 +5,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Welcome - babi's study</title>
-    <link rel="stylesheet" href="landing.css?v=20261218-3" />
+    <link rel="stylesheet" href="landing.css?v=20261218-4" />
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap"
         rel="stylesheet">
 </head>
@@ -16,8 +16,10 @@
         <nav>
             <a href="index.html" class="nav-btn active">Home</a>
             <a href="study.html" class="nav-btn">Study Corner</a>
-            <a href="study.html" class="nav-btn">My Flashcards</a>
-            <a href="timer.html" class="nav-btn">Study Timer</a>
+            <a href="study.html" class="nav-btn">Flashcards</a>
+            <a href="timer.html" class="nav-btn">Timer</a>
+            <a href="study.html?page=openwhen" class="nav-btn">Open When 💌</a>
+            <a href="study.html?page=progress" class="nav-btn">Love Notes ❤️</a>
         </nav>
         <button class="menu-toggle" aria-label="Menu" aria-expanded="false">☰</button>
     </header>
@@ -126,7 +128,19 @@
             </a>
         </section>
 
-        <!-- Cozy scene: books, sleeping cat, notebook stack -->
+<section class="hub" aria-label="Everything for babi">
+            <h2 class="hub-title">everything, in one place 💛</h2>
+            <div class="hub-grid">
+                <a class="hub-tile" href="study.html"><span class="hub-emoji">🃏</span><b>Flashcards</b><small>study your sets</small><span class="hub-badge" id="hubDueBadge"></span></a>
+                <a class="hub-tile" href="timer.html"><span class="hub-emoji">⏰</span><b>Focus Timer</b><small>pomodoro time</small></a>
+                <a class="hub-tile" href="study.html?page=progress"><span class="hub-emoji">💌</span><b>Love Notes</b><small>notes for each other</small><span class="hub-badge" id="hubNoteBadge"></span></a>
+                <a class="hub-tile" href="study.html?page=openwhen"><span class="hub-emoji">✉️</span><b>Open When</b><small>sealed letters</small></a>
+                <a class="hub-tile" href="love-letter/index.html"><span class="hub-emoji">💛</span><b>The Letter</b><small>a little letter for you</small></a>
+                <a class="hub-tile" href="#" id="hubAlbumTile"><span class="hub-emoji">📸</span><b>Our Album</b><small id="hubAlbumSub">our photos together</small></a>
+            </div>
+        </section>
+
+                <!-- Cozy scene: books, sleeping cat, notebook stack -->
         <div class="scene" aria-hidden="true">
             <svg class="books outlined px" viewBox="0 0 18 14" shape-rendering="crispEdges">
                 <rect x="0" y="2" width="4" height="12" fill="#E07A5F" />
@@ -241,7 +255,47 @@
             });
         });
     </script>
-    <script src="sync.js?v=20261218-3"></script>
+<script>
+        // Hub badges + album link (album URL is set once, then syncs)
+        (function () {
+            function load(k, fb) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? fb : v; } catch (e) { return fb; } }
+            var sets = load("pixelStudy.sets.v1", []);
+            var srs = load("pixelStudy.srs.v1", {});
+            function hashQ(q) { var s = String(q || "").trim().toLowerCase().replace(/\s+/g, " "); var h = 0; for (var i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0; return "q" + (h >>> 0).toString(36); }
+            var due = 0, now = Date.now();
+            sets.forEach(function (set) { (set.cards || []).forEach(function (c) {
+                var st = srs[set.id] && srs[set.id][hashQ(c.q)];
+                if (!st || st.due <= now) due++;
+            }); });
+            var dueBadge = document.getElementById("hubDueBadge");
+            if (dueBadge && due) dueBadge.textContent = "🔁 " + due + " due";
+            var notes = load("pixelStudy.notes.v1", []);
+            var seenAt = parseInt(localStorage.getItem("pixelStudy.notesSeenAt") || "0", 10);
+            var me = localStorage.getItem("pixelStudy.noteFrom") || "me";
+            var fresh = notes.some(function (n) { return n.from !== me && n.createdAt > seenAt; });
+            var noteBadge = document.getElementById("hubNoteBadge");
+            if (noteBadge && fresh) noteBadge.textContent = "💌 new note!";
+            var albumTile = document.getElementById("hubAlbumTile");
+            function albumUrl() { var raw = (localStorage.getItem("pixelStudy.albumUrl") || "").trim(); try { var p = JSON.parse(raw); if (typeof p === "string") return p.trim(); } catch (e) {} return raw; }
+            function paintAlbum() {
+                var url = albumUrl();
+                albumTile.href = url || "#";
+                document.getElementById("hubAlbumSub").textContent = url ? "our photos together" : "tap to set the album link";
+            }
+            paintAlbum();
+            albumTile.addEventListener("click", function (e) {
+                if (albumUrl()) return;
+                e.preventDefault();
+                var url = prompt("Paste the Shared Photo Album link (Netlify) — it will sync to her devices:");
+                if (url && /^https?:\/\//.test(url.trim())) {
+                    localStorage.setItem("pixelStudy.albumUrl", url.trim());
+                    paintAlbum();
+                }
+            });
+            window.addEventListener("storage", paintAlbum);
+        })();
+    </script>
+    <script src="sync.js?v=20261218-4"></script>
 </body>
 
 </html>

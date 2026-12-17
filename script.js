@@ -833,6 +833,14 @@ show = function (page) {
     if (page === "docs") { renderDocReader(); renderDocsList(); }
 };
 renderAll();
+// Deep link from the hub: study.html?page=openwhen / progress / sets / docs / love-letter
+(function () {
+    const page = new URLSearchParams(location.search).get("page");
+    if (!page) return;
+    if (page === "progress") renderProgress();
+    if (page === "openwhen") renderOpenWhen();
+    if (document.getElementById("page-" + page)) show(page);
+})();
 
 // ---- 30-Minute Water Reminder ----
 const WATER_KEY = "pixelStudy.lastWater";

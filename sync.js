@@ -19,6 +19,7 @@
         docs: "pixelStudy.docs.v1",
         deletedSets: "pixelStudy.deletedSets.v1",
         deletedDocs: "pixelStudy.deletedDocs.v1",
+        albumUrl: "pixelStudy.albumUrl",
         letters: "pixelStudy.letters.v1",
         deletedLetters: "pixelStudy.deletedLetters.v1",
         openWhen: "pixelStudy.openWhen.v1",
